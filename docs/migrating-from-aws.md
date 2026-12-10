@@ -30,31 +30,35 @@ this repo depends on that history.
 4. **Server.** `scripts/provision` (with `DO_DNS_TOKEN`, `REGISTRY_DOCKER_CONFIG`,
    `SPACES_KEY`, `SPACES_SECRET` set).
 
-5. **Trial restore.** Restore a dump (below) into the new database, set the
-   database settings from `docs/operations.md`, then load secrets and bring the
-   services up on test hostnames that don't touch production:
+5. **DNS first.** Caddy gets certificates through DigitalOcean DNS, so
+   DigitalOcean must be authoritative before anything here can serve HTTPS. With
+   `serve_from_droplet = false` the DO zones are identical to Route53 (the API
+   names still point at AWS), so: change the nameservers for unison-lang.org and
+   unison.cloud at Squarespace to ns1/ns2/ns3.digitalocean.com, wait for it to
+   propagate, and check company email still flows (a test message to and from a
+   @unison.cloud address).
 
-       UNISON_HOST=<ip> NOMAD_ADDR=... infra/bin/vault-to-nomad-vars   # via scripts/tunnel
+6. **Trial restore.** Restore a dump (below) into the new database, set the
+   database settings from `docs/operations.md`, then load secrets and bring the
+   services up on the test names (`api.do-test` / `cloud.do-test`, in `dns.tf`):
+
+       infra/bin/vault-to-nomad-vars        # with NOMAD_ADDR through scripts/tunnel
        scripts/secrets db
        scripts/secrets set share-next support_webhook_url   # SHARE_SUPPORT_TICKET_WEBHOOK_URI in the old jobs/share.hcl
        SITES="api.do-test.unison-lang.org=share-next-http cloud.do-test.unison-lang.org=cloud-api-http" scripts/bootstrap
 
-   (Test names need records in whichever DNS is live -- Route53 until step 7.)
    Check: a definition query to share, cloud-api's JWKS, a BYOC TLS handshake on 29183.
 
-6. **Cutover** (a maintenance window of roughly an hour):
+7. **Cutover** (a maintenance window of roughly an hour):
    - Stop `share-next` and `cloud-api` on AWS (`nomad job stop`), so nothing writes.
    - Final dump and restore; re-apply the database settings.
    - `scripts/bootstrap` with the production hostnames (the default).
-   - In Route53, point `api.unison-lang.org`, `api.unison.cloud` and
-     `*.byoc.unison.cloud` at the new reserved IP (TTL 60).
+   - Set `serve_from_droplet = true` and `tofu apply` (records have a 60s TTL).
    - Verify; BYOC clusters reconnect on their own.
 
-7. **DNS.** Once stable, change the nameservers for unison-lang.org and unison.cloud
-   at Squarespace to ns1/ns2/ns3.digitalocean.com. Check company email still flows
-   (send a test message to and from a @unison.cloud address).
-
-8. **Tear down AWS** (except the apt repo), then this file.
+8. **Tear down AWS** (except the apt repo). Then delete this file, the `do_test`
+   records and `aws_load_balancer_ip` in `dns.tf`, and the `serve_from_droplet`
+   variable.
 
 ## Dump and restore
 

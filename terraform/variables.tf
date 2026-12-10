@@ -53,3 +53,11 @@ variable "admin_ssh_cidrs" {
   type        = list(string)
   default     = ["0.0.0.0/0", "::/0"]
 }
+
+variable "serve_from_droplet" {
+  # false: the public API names point at the old AWS load balancer.
+  # true:  they point at the droplet. Flipping this is the cutover.
+  description = "Point api.unison-lang.org / api.unison.cloud / *.byoc at the droplet."
+  type        = bool
+  default     = false
+}

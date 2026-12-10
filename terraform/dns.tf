@@ -15,6 +15,24 @@
 # omnified.unison.cloud is delegated to a separate Route53 zone whose purpose
 # is unknown; kept so nothing breaks, remove once identified.
 
+# Where api.unison-lang.org, api.unison.cloud and *.byoc.unison.cloud point.
+# During the move from AWS the zones moved to DigitalOcean first with the
+# services still on AWS; flipping serve_from_droplet is the service cutover.
+locals {
+  aws_load_balancer_ip = "54.189.213.233" # the old AWS NLB; delete with the migration
+  api_ip               = var.serve_from_droplet ? digitalocean_reserved_ip.unison.ip_address : local.aws_load_balancer_ip
+}
+
+# Test names for the droplet before cutover (migration only; delete after).
+resource "digitalocean_record" "do_test" {
+  for_each = toset(["api.do-test", "cloud.do-test"])
+  domain   = digitalocean_domain.unison_lang_org.id
+  type     = "A"
+  name     = each.key
+  value    = digitalocean_reserved_ip.unison.ip_address
+  ttl      = 60
+}
+
 resource "digitalocean_domain" "unison_lang_org" {
   name = "unison-lang.org"
 }
@@ -47,8 +65,8 @@ resource "digitalocean_record" "unison_lang_org_a_api" { # the server
   domain = digitalocean_domain.unison_lang_org.id
   type   = "A"
   name   = "api"
-  value  = digitalocean_reserved_ip.unison.ip_address
-  ttl    = 300
+  value  = local.api_ip
+  ttl    = 60
 }
 
 resource "digitalocean_record" "unison_lang_org_cname_debian" { # apt repo, still on AWS CloudFront
@@ -248,7 +266,7 @@ resource "digitalocean_record" "unison_cloud_a_api" { # the server
   domain = digitalocean_domain.unison_cloud.id
   type   = "A"
   name   = "api"
-  value  = digitalocean_reserved_ip.unison.ip_address
+  value  = local.api_ip
   ttl    = 60
 }
 
