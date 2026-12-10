@@ -134,11 +134,23 @@ resource "digitalocean_database_db" "users" {
 resource "digitalocean_database_user" "share" {
   cluster_id = digitalocean_database_cluster.users.id
   name       = "share"
+
+  # The provider records an empty settings block on create and then fails
+  # trying to remove it (DO API: "missing user_settings").
+  lifecycle {
+    ignore_changes = [settings]
+  }
 }
 
 resource "digitalocean_database_user" "cloud" {
   cluster_id = digitalocean_database_cluster.users.id
   name       = "cloud"
+
+  # The provider records an empty settings block on create and then fails
+  # trying to remove it (DO API: "missing user_settings").
+  lifecycle {
+    ignore_changes = [settings]
+  }
 }
 
 # Only the server may connect. To run psql from a laptop, go through the
