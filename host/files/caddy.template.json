@@ -1,0 +1,154 @@
+{{/*
+Caddy's config, rendered by consul-template into /etc/caddy/caddy.json and
+reloaded whenever Consul changes. Routes come from Consul KV:
+
+  sites/<hostname>    = "<consul-service>"        one HTTPS site per key
+  tls-proxies/<name>  = "<port>-><consul-service>" raw TCP behind TLS
+
+e.g. sites/api.unison-lang.org = share-next-http,
+     sites/*.byoc.unison.cloud = cloud-api-http,
+     tls-proxies/cloud-api     = 29183->cloud-api-tcp
+(scripts/bootstrap seeds these). Upstream addresses are written in from the
+Consul catalog; `service` only returns instances passing their health checks.
+
+Certificates: Let's Encrypt by DNS-01 through DigitalOcean DNS, which is what
+makes the *.byoc.unison.cloud wildcard possible. Token: DO_AUTH_TOKEN in
+/etc/caddy/env.
+*/}}
+{{- define "UPSTREAMS" -}}
+"upstreams": [
+{{- range $i, $e := service . }}{{ if $i }},{{ end }}
+  { "dial": "{{ $e.Address }}:{{ $e.Port }}" }
+{{- end }}
+]
+{{- end -}}
+{
+  "admin": { "listen": "127.0.0.1:2019" },
+  "storage": { "module": "file_system", "root": "/var/lib/caddy" },
+  "apps": {
+    "layer4": {
+      "servers": {
+        "placeholder": {
+          "listen": ["127.0.0.1:5000"],
+          "routes": [ { "handle": [ { "handler": "echo" } ] } ]
+        }
+        {{- range tree "tls-proxies" }}
+        {{- $parts := split "->" .Value }}
+        {{- /* layer4's proxy rejects an empty upstream list and that takes the
+               whole reload down, HTTPS sites included -- so a proxy is only
+               rendered once its service has a passing instance. */}}
+        {{- if service (index $parts 1) }}
+        ,"{{ .Key }}-tls": {
+          "listen": ["0.0.0.0:{{ index $parts 0 }}"],
+          "routes": [
+            {
+              "handle": [
+                { "handler": "tls" },
+                {
+                  "handler": "proxy",
+                  "upstreams": [
+                  {{- range $i, $e := service (index $parts 1) }}{{ if $i }},{{ end }}
+                    { "dial": ["{{ $e.Address }}:{{ $e.Port }}"] }
+                  {{- end }}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+        {{- end }}
+        {{- end }}
+      }
+    },
+    "tls": {
+      "automation": {
+        "policies": [
+          {
+            "issuers": [
+              {
+                "module": "acme",
+                "challenges": {
+                  "dns": {
+                    "provider": { "name": "digitalocean", "auth_token": "{env.DO_AUTH_TOKEN}" }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "http": {
+      "grace_period": "5m",
+      "servers": {
+        "public": {
+          "listen": [":443"],
+          "routes": [
+            {{- range tree "sites" }}
+            {{- $svc := .Value }}
+            {
+              "match": [ { "host": ["{{ .Key }}"] } ],
+              "terminal": true,
+              "handle": [
+                {
+                  "handler": "subroute",
+                  "routes": [
+                    {
+                      "match": [
+                        { "path": ["/metrics", "/internal*", "/local*"] }
+                        {{- if eq $svc "cloud-api-http" }},
+                        {
+                          "path": ["/v1/stripe/*", "/v2/stripe/*", "/v3/stripe/*"]
+                        }
+                        {{- end }}
+                      ],
+                      "terminal": true,
+                      "handle": [ { "handler": "static_response", "status_code": 401 } ]
+                    },
+                    {
+                      "handle": [
+                        {
+                          "handler": "headers",
+                          "request":  { "set": { "X-Request-Id": ["{http.request.uuid}"] } },
+                          "response": { "set": { "X-Request-Id": ["{http.request.uuid}"] } }
+                        },
+                        {
+                          "handler": "reverse_proxy",
+                          "transport": { "protocol": "http", "read_buffer_size": 4096 },
+                          "stream_close_delay": "5m",
+                          {{ template "UPSTREAMS" $svc }}
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {{- end }}
+            {
+              "handle": [ { "handler": "static_response", "status_code": 404 } ]
+            }
+          ],
+          "errors": {
+            "routes": [
+              {
+                "match": [ { "expression": "{http.error.status_code} in [404, 410]" } ],
+                "handle": [
+                  { "handler": "rewrite", "uri": "/404.html" },
+                  { "handler": "file_server", "root": "/var/www/errors" }
+                ]
+              },
+              {
+                "match": [ { "expression": "{http.error.status_code} in [502, 503, 504]" } ],
+                "handle": [
+                  { "handler": "rewrite", "uri": "/500.html" },
+                  { "handler": "file_server", "root": "/var/www/errors" }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

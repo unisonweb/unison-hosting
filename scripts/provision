@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs host/provision.sh on the server. Re-run after changing anything in host/.
+#
+# Server secrets come from your environment and are only needed the first time
+# or when rotating one (otherwise the server keeps what it has):
+#   DO_DNS_TOKEN               DigitalOcean API token with DNS scope only
+#   REGISTRY_DOCKER_CONFIG     path to `doctl registry docker-config --read-write=false` output
+#   SPACES_KEY, SPACES_SECRET  Spaces key for the backups bucket
+source "$(dirname "$0")/lib.sh"
+
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/host/secrets"
+cp -r "$ROOT/host/." "$tmp/host/"
+[[ -n "${DO_DNS_TOKEN:-}" ]] && printf '%s' "$DO_DNS_TOKEN" > "$tmp/host/secrets/do-dns-token"
+[[ -n "${REGISTRY_DOCKER_CONFIG:-}" ]] && cp "$REGISTRY_DOCKER_CONFIG" "$tmp/host/secrets/docker-config.json"
+if [[ -n "${SPACES_KEY:-}" ]]; then
+  printf 'SPACES_HOST=sfo3.digitaloceanspaces.com\nSPACES_BUCKET=unison-hosting-backups\nSPACES_KEY=%s\nSPACES_SECRET=%s\n' \
+    "$SPACES_KEY" "$SPACES_SECRET" > "$tmp/host/secrets/backup.env"
+fi
+chmod -R go-rwx "$tmp"
+tar -C "$tmp" -czf - host | ssh_ 'rm -rf ~/host && tar -xzf - -C ~ && sudo SECRETS_DIR=$HOME/host/secrets bash ~/host/provision.sh; rc=$?; rm -rf ~/host; exit $rc'

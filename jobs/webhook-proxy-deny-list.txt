@@ -1,0 +1,7 @@
+# A leading dot matches the domain itself and all subdomains.
+.webupdateadobe.com
+.windows-updates-26351.com
+.missingandfound.com.my
+.emailonlinechase.com
+.totally-a-bad-site-8712.ru
+

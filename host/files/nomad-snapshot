@@ -1,0 +1,12 @@
+#!/bin/sh
+# Nomad snapshot -> Spaces. The snapshot contains every Nomad variable AND
+# the key that decrypts them (Nomad >= 1.9 keeps its keyring in Raft), so it is
+# the complete backup of the application secrets -- and itself a secret.
+set -eu
+f="/var/backups/nomad/nomad-$(date -u +%Y%m%dT%H%M%SZ).snap"
+install -d -m 0700 /var/backups/nomad
+NOMAD_ADDR=http://127.0.0.1:4646 nomad operator snapshot save "$f" >/dev/null
+s3cmd -c /etc/unison/s3cfg --quiet put "$f" "s3://$SPACES_BUCKET/nomad/$(basename "$f")"
+# Keep a week locally too.
+find /var/backups/nomad -name 'nomad-*.snap' -mtime +7 -delete
+echo "uploaded $(basename "$f")"

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Brings the services up on a provisioned server (secrets must already be set:
+# `scripts/secrets list`). Idempotent.
+#
+# SITES overrides the hostnames, e.g. for a test server before DNS moves:
+#   SITES="api.test.unison-lang.org=share-next-http cloud.test.unison-lang.org=cloud-api-http" scripts/bootstrap
+source "$(dirname "$0")/lib.sh"
+
+SITES="${SITES:-api.unison-lang.org=share-next-http api.unison.cloud=cloud-api-http *.byoc.unison.cloud=cloud-api-http}"
+
+with_tunnel bash -c '
+  set -euo pipefail
+  cd "$0/jobs"
+  echo "== caddy sites"
+  consul kv delete -recurse sites/ >/dev/null
+  for s in $1; do consul kv put "sites/${s%%=*}" "${s#*=}" >/dev/null; echo "   https://${s%%=*} -> ${s#*=}"; done
+  consul kv put tls-proxies/cloud-api "29183->cloud-api-tcp" >/dev/null
+  echo "== jobs"
+  nomad job run -detach redis.hcl >/dev/null
+  until consul catalog services | grep -qx redis; do sleep 3; done
+  nomad job run -detach cloud-api.hcl >/dev/null
+  nomad job run -detach share.hcl >/dev/null
+  echo "== waiting for deployments (share takes a few minutes)"
+  for i in $(seq 120); do
+    s=$(nomad deployment list -json | jq -r "group_by(.JobID)[] | max_by(.CreateIndex) | .Status" | sort -u | paste -sd" ")
+    case "$s" in *failed*) echo "FAILED: nomad job status <job>"; exit 1;; successful) break;; esac
+    sleep 10
+  done
+  nomad job status | tail -n +2
+' "$ROOT" "$SITES"

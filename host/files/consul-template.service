@@ -1,0 +1,15 @@
+[Unit]
+Description=consul-template (renders Caddy's config from Consul)
+Requires=consul.service
+After=consul.service caddy.service
+
+[Service]
+ExecStart=/usr/local/bin/consul-template -config=/etc/consul-template.hcl
+ExecReload=/bin/kill -HUP $MAINPID
+# consul-template ignores SIGTERM; without this a restart hangs until timeout.
+KillSignal=SIGINT
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+[Unit]
+Description=Nomad
+Requires=network-online.target consul.service docker.service
+After=network-online.target consul.service docker.service
+
+[Service]
+ExecStart=/usr/bin/nomad agent -config=/etc/nomad.d/nomad.hcl
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=process
+KillSignal=SIGINT
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+TasksMax=infinity
+
+[Install]
+WantedBy=multi-user.target

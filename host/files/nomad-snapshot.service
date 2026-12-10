@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up Nomad state (including the application secrets) to Spaces
+After=nomad.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/unison/backup.env
+ExecStart=/usr/local/sbin/nomad-snapshot

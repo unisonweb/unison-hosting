@@ -1,0 +1,27 @@
+#cloud-config
+# First boot only: a login user and sshd on its own port. The rest of the
+# server is host/provision.sh (scripts/provision), which is re-runnable.
+users:
+  - name: unison
+    groups: [sudo, adm]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+%{ for k in authorized_keys ~}
+      - ${k}
+%{ endfor ~}
+
+disable_root: true
+ssh_pwauth: false
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-unison.conf
+    content: |
+      Port ${ssh_port}
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+
+runcmd:
+  - systemctl restart ssh

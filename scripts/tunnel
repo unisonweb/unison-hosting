@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Opens the Nomad UI (http://localhost:4646) and Consul UI (http://localhost:8500).
+#   scripts/tunnel        the UIs
+#   scripts/tunnel db     also forwards the database to localhost:5432 (psql with doadmin)
+source "$(dirname "$0")/lib.sh"
+fwd=(-L 4646:127.0.0.1:4646 -L 8500:127.0.0.1:8500)
+if [[ "${1:-}" == db ]]; then
+  dbhost=$(tofu -chdir="$ROOT/terraform" output -raw db_private_host)
+  dbport=$(tofu -chdir="$ROOT/terraform" output -raw db_port)
+  fwd+=(-L "5432:$dbhost:$dbport")
+  echo "database on localhost:5432 (password: tofu -chdir=terraform output -raw db_admin_uri)"
+fi
+echo "Nomad http://localhost:4646  Consul http://localhost:8500  (ctrl-c to close)"
+exec ssh -N -p "$SSH_PORT" "${fwd[@]}" "unison@$(host)"

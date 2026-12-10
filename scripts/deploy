@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Deploys a new version of one service.
+#   scripts/deploy share <share-api image tag>   (tags: ghcr.io/unisonweb/share-api)
+#   scripts/deploy cloud-api <cloud image tag>   (tags: registry.digitalocean.com/unison/cloud)
+# Canary + auto-revert: if the new version fails its health checks, Nomad puts
+# the old one back by itself.
+source "$(dirname "$0")/lib.sh"
+svc="${1:?share or cloud-api}"; tag="${2:?image tag}"
+case "$svc" in
+  share) file=share.hcl; var=share_docker_image_tag ;;
+  cloud-api) file=cloud-api.hcl; var=cloud_docker_image_tag ;;
+  *) echo "unknown service $svc" >&2; exit 1 ;;
+esac
+with_tunnel sh -c 'cd "$0/jobs" && nomad job run -var "$1=$2" "$3"' "$ROOT" "$var" "$tag" "$file"
+echo "Now set the default for $var in jobs/$file to $tag and commit, so the repo matches what runs."
