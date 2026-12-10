@@ -16,7 +16,7 @@ If you are new here, read this file, then [`docs/operations.md`](docs/operations
 ```
                         DigitalOcean (sfo3)
    ┌──────────────────────────────────────────────────────────┐
-   │  droplet "unison" (Debian, 32 GB)                        │
+   │  droplet "unison" (Debian, 16 GB)                        │
    │                                                          │
    │   Caddy :80 :443 :29183   TLS (Let's Encrypt, DNS-01)    │
    │     │  routes come from Consul KV  sites/<hostname>      │
@@ -72,4 +72,4 @@ environment, never stored in git.
 
 ## Cost
 
-About $250/month: droplet ~$168, Postgres ~$61-74, Spaces $5, registry $5.
+About $180/month: droplet ~$98, Postgres ~$61-74, Spaces $5, registry $5.

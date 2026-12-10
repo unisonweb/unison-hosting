@@ -5,12 +5,12 @@ variable "region" {
 }
 
 variable "droplet_size" {
-  # Memory, not CPU, is what matters: share-api has a slow memory leak and is
-  # allowed up to 14 GB before docker restarts it, plus cloud-api (8 GB cap),
-  # redis and the agents. List current slugs with `doctl compute size list`.
-  description = "Droplet size slug: Memory-Optimized, 4 vCPU / 32 GB."
+  # 16 GiB holds share-api (~5 GiB steady state), cloud-api (<1 GiB), redis
+  # and the agents, with room for a canary deploy. Droplets resize upward in
+  # place if that changes. `doctl compute size list`.
+  description = "Droplet size slug: General Purpose, 2 vCPU / 16 GB / 80 GB disk."
   type        = string
-  default     = "m-4vcpu-32gb"
+  default     = "g5-2vcpu-16gb-80gb"
 }
 
 variable "droplet_image" {

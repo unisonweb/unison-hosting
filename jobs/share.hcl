@@ -15,14 +15,14 @@ variable "memory_soft_limit" {
   type = string
   description = "Limit given to the haskell runtime"
   # change this to deploy a new version
-  default = 6144 # MB -- scheduling reservation; see SIZING
+  default = 4096 # MB -- scheduling reservation; see SIZING
 }
 
 variable "memory_hard_limit" {
   type = string
   description = "Hard memory limit when the process will be killed"
   # change this to deploy a new version
-  default = 14336 # MB
+  default = 10240 # MB
 }
 
 variable check_restart_grace {
@@ -38,11 +38,16 @@ variable "webhook_proxy_docker_image_tag" {
 }
 
 
-  # SIZING (one 4 vCPU / 32 GiB server, shared with cloud-api,
-  # redis, the webhook proxy and the agents). `memory` below is the scheduling
-  # reservation; memory_hard_limit is the docker cap. They are deliberately far
-  # apart so a canary deploy (two allocations at once) still places on one box,
-  # while the leak still has headroom before docker kills the process.
+  # SIZING: one 2 vCPU / 16 GiB server, shared with cloud-api, redis, the
+  # webhook proxy and the agents (~1.5 GiB). `memory` is the scheduling
+  # reservation and memory_hard_limit the docker cap; they are far apart so a
+  # canary deploy (two share allocations for a minute) still fits.
+  #
+  # share-api recycles its docs runtime once GHC holds more than
+  # SHARE_RUNTIME_RECYCLE_MEMORY_MB (default 5 GiB; share-api PR #181), which
+  # is what keeps it well under the cap. Measured before that fix it grew
+  # ~1.4 GiB/day until killed -- if memory climbs again, that's the first
+  # thing to check.
 job "share-next" {
   datacenters = ["unison"]
 
@@ -128,14 +133,9 @@ job "share-next" {
     }
 
     task "share-next" {
-      # We don't want to use more than half of the machine's resources,
-      # because we need the other half for the canary deployment when we deploy
-      # a new version.
-      # Also at the time of this writing, Share has a memory leak, so if memory
-      # usage gets too high, it's probably in GC hell and we'd rather it OOMs
-      # and restarts. https://github.com/unisonweb/jobs/issues/62
+      # See SIZING at the top of the job.
       resources {
-        cpu = 2000 # MHz -- a reservation, not a cap; docker cpu shares let it burst
+        cpu = 1000 # MHz -- a reservation, not a cap; docker cpu shares let it burst
         # This should act as a soft limit since we are also specifying `memory_hard_limit` below.
         memory = "${var.memory_soft_limit}"
       }
@@ -171,7 +171,7 @@ job "share-next" {
         # Sentry: off. Set SHARE_SENTRY_DSN (from a Nomad variable) to turn it on.
         SHARE_CURRENT_CODEBASE_SCHEMA_VERSION="15"
         SHARE_MIGRATE_ON_STARTUP="false"
-        GHCRTS="-N -qb -qn1 -s -M13000M -Iw30 -A32M" # -M under memory_hard_limit so GHC GCs before docker OOM-kills
+        GHCRTS="-N -qb -qn1 -s -M9000M -Iw30 -A32M" # -M under memory_hard_limit so GHC GCs before docker OOM-kills
 
         # Open telemetry configuration.
         OTEL_SERVICE_NAME="share-api"
@@ -251,13 +251,13 @@ END
       config {
         image = "registry.digitalocean.com/unison/nimbus-outbound-proxy:${var.webhook_proxy_docker_image_tag}"
         ports = ["webhook_proxy"]
-        memory_hard_limit = 4096
+        memory_hard_limit = 1024
         volumes = [ "local/squid:/etc/squid/overrides" ]
       }
 
       resources {
-        cpu = 500
-        memory = 1024
+        cpu = 200
+        memory = 256 # measured ~20 MiB
       }
 
       template {

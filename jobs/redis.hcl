@@ -72,7 +72,7 @@ job "redis" {
       }
 
       resources {
-        cpu    = 500
+        cpu    = 200
         memory = 1024
       }
     }
