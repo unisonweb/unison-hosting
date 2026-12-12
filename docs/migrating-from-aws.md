@@ -72,21 +72,35 @@ keeping owners and grants (the roles have the same names on DigitalOcean):
 
     pg_dump -h <rds-host> -U postgres -d users -Fd -j 4 -Z zstd:3 -f users.dump
 
-**Prepare** the DigitalOcean database, connected as `doadmin` (`scripts/tunnel db`):
+**Prepare** the empty DigitalOcean database by running
+[`migration-prepare-restore.sql`](migration-prepare-restore.sql) as `doadmin`.
+It works around what a plain restore trips over: doadmin is not a superuser,
+Postgres 15+ locks down schema `public`, doadmin may not create the
+`moddatetime` extension (replaced by an equivalent plpgsql function), and
+`text_hash`/`bytes_hash` call `digest()` without a schema. To start over,
+recreate the database with
+`tofu apply -replace=digitalocean_database_db.users` and prepare again.
 
-    -- doadmin is not a superuser; membership lets it create objects owned by these roles
-    GRANT share, cloud TO doadmin;
-    -- roles that only hold grants in the dump; nothing logs in as them
-    CREATE ROLE enlil NOLOGIN; CREATE ROLE readonly NOLOGIN; CREATE ROLE scripts_readonly NOLOGIN;
+**Restore** from the droplet (closest to the database's private endpoint).
+It takes about 70 minutes:
 
-**Restore** from the droplet (closest to the database's private endpoint):
+    pg_restore -h <db_private_host> -p 25060 -U doadmin -d users -j 4 users.dump 2> errors.log
 
-    pg_restore -h <db_private_host> -p 25060 -U doadmin -d users -j 4 users.dump
+pg_restore exits 1. The trial restore had 47 error lines, all expected:
 
-Six tables in `public` and the extensions are owned by `postgres`, a role
-doadmin cannot hand objects to. Expect those `ALTER ... OWNER TO postgres`
-statements to fail; the objects themselves still restore, owned by doadmin.
-Check the error list contains nothing else.
+- 41 × `must be able to SET ROLE "postgres"`: six `public` tables and the
+  extensions are owned by `postgres`; they restore owned by doadmin instead.
+- `permission denied to change default privileges` (for role `postgres`).
+- `permission denied to create extension "moddatetime"`, then
+  `extension "moddatetime" does not exist` on its comment.
+- `function "text_hash"` / `"bytes_hash"` `already exists`: pre-created.
+- `relation "sandboxed_terms" does not exist` on
+  `REFRESH MATERIALIZED VIEW share.user_component_summary_digest`. Since
+  Postgres 17, refreshes run with a fixed `search_path`, and the function behind
+  that view names tables without a schema. The view stays empty; nothing reads
+  it (share-api calls the function directly, which works).
+
+Anything else needs a look.
 
 **Settings** that pg_dump does not carry, re-applied as `doadmin`:
 
