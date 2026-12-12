@@ -62,24 +62,41 @@ this repo depends on that history.
 
 ## Dump and restore
 
-From a machine that can reach RDS (inside the AWS VPC), with the RDS master
-credentials:
+What the source database looks like (Dec 2026): one database `users`, ~74 GB.
+Nearly everything is in schema `share` (owned by role `share`) and schema
+`cloud` (owned by `cloud`); a few tables in `public`. Extensions: btree_gin,
+citext, moddatetime, pg_stat_statements, pg_trgm, pgcrypto, uuid-ossp.
 
-    pg_dump -h <rds-host> -U postgres -d users -Fd -j 4 --no-owner --no-privileges -f users.dump
+**Dump** from a machine inside the AWS VPC, as the RDS master user `postgres`,
+keeping owners and grants (the roles have the same names on DigitalOcean):
 
-Copy `users.dump/` to the DO server, then restore from there into the private
-database endpoint as `doadmin`:
+    pg_dump -h <rds-host> -U postgres -d users -Fd -j 4 -Z zstd:3 -f users.dump
 
-    pg_restore -h <db_private_host> -p 25060 -U doadmin -d users -j 4 --no-owner --role=doadmin users.dump
+**Prepare** the DigitalOcean database, connected as `doadmin` (`scripts/tunnel db`):
 
-`--no-owner --no-privileges` because RDS and DigitalOcean have different
-administrative roles; afterwards grant the application roles what they had:
+    -- doadmin is not a superuser; membership lets it create objects owned by these roles
+    GRANT share, cloud TO doadmin;
+    -- roles that only hold grants in the dump; nothing logs in as them
+    CREATE ROLE enlil NOLOGIN; CREATE ROLE readonly NOLOGIN; CREATE ROLE scripts_readonly NOLOGIN;
 
-    GRANT ALL ON SCHEMA public TO share, cloud;
-    GRANT ALL ON ALL TABLES IN SCHEMA public TO share, cloud;
-    GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO share, cloud;
-    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO share, cloud;
-    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO share, cloud;
+**Restore** from the droplet (closest to the database's private endpoint):
 
-(Check the original grants with `\dp` on RDS first and reproduce them exactly if
-they differ; the trial restore is where to find out.)
+    pg_restore -h <db_private_host> -p 25060 -U doadmin -d users -j 4 users.dump
+
+Six tables in `public` and the extensions are owned by `postgres`, a role
+doadmin cannot hand objects to. Expect those `ALTER ... OWNER TO postgres`
+statements to fail; the objects themselves still restore, owned by doadmin.
+Check the error list contains nothing else.
+
+**Settings** that pg_dump does not carry, re-applied as `doadmin`:
+
+    ALTER DATABASE users SET default_transaction_isolation = 'serializable';
+    ALTER DATABASE users SET statement_timeout = '2h';
+    ALTER DATABASE users SET random_page_cost = 1.1;
+    ALTER ROLE share SET statement_timeout = '120min';
+    ALTER ROLE share SET idle_in_transaction_session_timeout = '10min';
+    ALTER ROLE readonly SET search_path = "$user", public, share, cloud;
+    ALTER ROLE scripts_readonly SET search_path = "$user", public, share, cloud;
+
+Then compare row counts for a few large tables on both sides before switching
+anything over.

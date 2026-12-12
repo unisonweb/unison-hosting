@@ -93,6 +93,8 @@ per-database and must be re-applied if the database is ever recreated:
     ALTER DATABASE users SET default_transaction_isolation = 'serializable';
     ALTER DATABASE users SET statement_timeout = '2h';
     ALTER DATABASE users SET random_page_cost = 1.1;
+    ALTER ROLE share SET statement_timeout = '120min';
+    ALTER ROLE share SET idle_in_transaction_session_timeout = '10min';
 
 ### Upgrading Postgres
 
