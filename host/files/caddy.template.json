@@ -2,8 +2,9 @@
 Caddy's config, rendered by consul-template into /etc/caddy/caddy.json and
 reloaded whenever Consul changes. Routes come from Consul KV:
 
-  sites/<hostname>    = "<consul-service>"        one HTTPS site per key
-  tls-proxies/<name>  = "<port>-><consul-service>" raw TCP behind TLS
+  sites/<hostname>        = "<consul-service>"        one HTTPS site per key
+  static-sites/<hostname> = "<directory>"             static files (the apt repo)
+  tls-proxies/<name>      = "<port>-><consul-service>" raw TCP behind TLS
 
 e.g. sites/api.unison-lang.org = share-next-http,
      sites/*.byoc.unison.cloud = cloud-api-http,
@@ -123,6 +124,13 @@ makes the *.byoc.unison.cloud wildcard possible. Token: DO_AUTH_TOKEN in
                   ]
                 }
               ]
+            },
+            {{- end }}
+            {{- range tree "static-sites" }}
+            {
+              "match": [ { "host": ["{{ .Key }}"] } ],
+              "terminal": true,
+              "handle": [ { "handler": "file_server", "root": "{{ .Value }}", "browse": {} } ]
             },
             {{- end }}
             {

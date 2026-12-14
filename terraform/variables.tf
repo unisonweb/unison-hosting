@@ -55,9 +55,16 @@ variable "admin_ssh_cidrs" {
 }
 
 variable "serve_from_droplet" {
-  # false: the public API names point at the old AWS load balancer.
+  # false: the public API names point at the AWS survival box.
   # true:  they point at the droplet. Flipping this is the cutover.
   description = "Point api.unison-lang.org / api.unison.cloud / *.byoc at the droplet."
+  type        = bool
+  default     = false
+}
+
+variable "debian_from_droplet" {
+  # false: debian.unison-lang.org points at AWS CloudFront. true: at the server.
+  description = "Serve the apt repo from the droplet (migration only)."
   type        = bool
   default     = false
 }

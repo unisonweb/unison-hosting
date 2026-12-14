@@ -27,6 +27,7 @@ If you are new here, read this file, then [`docs/operations.md`](docs/operations
    │     ├─ cloud-api    (private registry)                   │
    │     └─ redis        (sessions; data on the droplet)      │
    │   Consul (one node)  service discovery + KV              │
+   │   /srv/debian        the apt repo, static files          │
    │                                                          │
    │   nightly: Nomad snapshot ──► Spaces bucket              │
    └───────────────┬──────────────────────────────────────────┘
@@ -41,6 +42,8 @@ If you are new here, read this file, then [`docs/operations.md`](docs/operations
 **All persistent data lives in Postgres.** The droplet is disposable: it can be
 destroyed and rebuilt from this repo, plus one Nomad snapshot that holds the
 application secrets (see [Secrets](#secrets)). Redis holds only login sessions.
+The apt repo (debian.unison-lang.org, <100 MB) is re-published from a laptop
+after a rebuild (`docs/operations.md`).
 
 ## Layout
 
@@ -49,7 +52,7 @@ application secrets (see [Secrets](#secrets)). Redis holds only login sessions.
 | `terraform/` | All DigitalOcean resources: droplet, firewall, IP, database, DNS, Spaces, registry. |
 | `host/` | `provision.sh` turns a stock Debian droplet into the server. Re-runnable; config files beside it. |
 | `jobs/` | Nomad job specs for share, cloud-api and redis. |
-| `scripts/` | Helpers run from your laptop: provisioning, deploying, secrets, tunnels. |
+| `scripts/` | Helpers run from your laptop: provisioning, deploying, secrets, tunnels. (`migrate-db` is for the one-time move from AWS.) |
 | `docs/operations.md` | How to do things: deploy a new version, rotate a secret, restore, rebuild the server. |
 
 ## Access

@@ -88,6 +88,7 @@ install -d -o consul -g consul -m 0750 /var/lib/consul
 install -d -m 0700 /var/lib/nomad /etc/unison
 install -d -m 0755 /etc/nomad.d /etc/consul.d /var/www/errors
 install -d -m 0777 /var/lib/redis-data   # the redis container runs as its own uid
+install -d -o unison -g unison -m 0755 /srv/debian   # apt repo, published by rsync (docs/operations.md)
 
 # --- networking facts -----------------------------------------------------------
 # The VPC address, from DigitalOcean's metadata service, and the interface it is on.

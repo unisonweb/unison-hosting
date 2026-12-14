@@ -4,9 +4,11 @@
 #
 # SITES overrides the hostnames, e.g. for a test server before DNS moves:
 #   SITES="api.test.unison-lang.org=share-next-http cloud.test.unison-lang.org=cloud-api-http" scripts/bootstrap
+# STATIC_SITES likewise for static file sites (default: the apt repo).
 source "$(dirname "$0")/lib.sh"
 
 SITES="${SITES:-api.unison-lang.org=share-next-http api.unison.cloud=cloud-api-http *.byoc.unison.cloud=cloud-api-http}"
+STATIC_SITES="${STATIC_SITES:-debian.unison-lang.org=/srv/debian}"
 
 with_tunnel bash -c '
   set -euo pipefail
@@ -14,6 +16,8 @@ with_tunnel bash -c '
   echo "== caddy sites"
   consul kv delete -recurse sites/ >/dev/null
   for s in $1; do consul kv put "sites/${s%%=*}" "${s#*=}" >/dev/null; echo "   https://${s%%=*} -> ${s#*=}"; done
+  consul kv delete -recurse static-sites/ >/dev/null
+  for s in $2; do consul kv put "static-sites/${s%%=*}" "${s#*=}" >/dev/null; echo "   https://${s%%=*} -> ${s#*=}"; done
   consul kv put tls-proxies/cloud-api "29183->cloud-api-tcp" >/dev/null
   echo "== jobs"
   nomad job run -detach redis.hcl >/dev/null
@@ -27,4 +31,4 @@ with_tunnel bash -c '
     sleep 10
   done
   nomad job status | tail -n +2
-' "$ROOT" "$SITES"
+' "$ROOT" "$SITES" "$STATIC_SITES"

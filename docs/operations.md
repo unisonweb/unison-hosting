@@ -113,8 +113,20 @@ The droplet holds nothing that isn't in this repo, Postgres, or the snapshot.
    `nomad operator snapshot restore <file>` through `scripts/tunnel` -- or set
    them again with `scripts/secrets`.
 4. `scripts/bootstrap`
+5. Put the apt repo back (below).
 
 DNS points at the reserved IP, which moves to the new droplet; nothing else changes.
+
+## The apt repo
+
+https://debian.unison-lang.org is static files in `/srv/debian` on the server
+(Consul KV `static-sites/debian.unison-lang.org = /srv/debian`). Releases are
+published from a laptop with `make upload-release` in
+[unison-debian](https://github.com/unisonweb/unison-debian), which rsyncs the
+repo down, adds the package, re-signs the index with the repository key, and
+rsyncs it back. Nothing else writes there and it isn't backed up: after a
+rebuild, rsync a copy back from any machine that has one, or re-publish the
+current release for each suite and architecture.
 
 ## DNS
 
