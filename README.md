@@ -54,6 +54,7 @@ after a rebuild (`docs/operations.md`).
 | `jobs/` | Nomad job specs for share, cloud-api and redis. |
 | `scripts/` | Helpers run from your laptop: provisioning, deploying, secrets, tunnels. (`migrate-db` is for the one-time move from AWS.) |
 | `docs/operations.md` | How to do things: deploy a new version, rotate a secret, restore, rebuild the server. |
+| `docs/releasing-share.md` | For share-api developers: getting access and releasing a new version of Share. |
 
 ## Access
 

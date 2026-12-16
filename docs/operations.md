@@ -22,6 +22,10 @@ On the server (`ssh -p 4122 unison@<ip>`): `nomad job status`,
 
 ## Deploy a new version
 
+For Share, the full walkthrough (migrations, checks, rollback) is
+[releasing-share.md](releasing-share.md).
+
+
     scripts/deploy share <tag>        # a tag from ghcr.io/unisonweb/share-api
     scripts/deploy cloud-api <tag>    # a tag in registry.digitalocean.com/unison/cloud
 
