@@ -57,6 +57,7 @@ the server and nothing else from the DigitalOcean side (no API tokens).
 4. **Check it**:
 
        curl -fsS https://api.unison-lang.org/health
+       curl -fsS https://api.unison-lang.org/version   # the commit now live (once share-api PR #186 is out)
        ssh unison 'nomad job status share-next'
 
    and click around https://share.unison-lang.org.
