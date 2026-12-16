@@ -205,7 +205,7 @@ cutover)
   [[ "$ok" == t ]] || { echo "DO did not catch up within 10 minutes; check 'status'" >&2; exit 1; }
   echo "caught up; copying sequences"
   echo "SELECT format('SELECT setval(%L, %s, %s);', format('%I.%I', schemaname, sequencename),
-                      coalesce(last_value, start_value), last_value IS NOT NULL)
+                      coalesce(last_value, start_value), (last_value IS NOT NULL)::text)
           FROM pg_sequences WHERE schemaname IN ($SCHEMAS)" | rds | do_db >/dev/null
   echo "detaching (drops the subscription here and the slot on RDS)"
   echo "DROP SUBSCRIPTION $NAME" | do_db

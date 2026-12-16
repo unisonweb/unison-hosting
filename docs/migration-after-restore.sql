@@ -11,3 +11,8 @@ ALTER ROLE scripts_readonly SET search_path = "$user", public, share, cloud;
 -- pg_dump copies RDS's do_migration publication (scripts/migrate-db
 -- source-prepare); on this side it would only confuse.
 DROP PUBLICATION IF EXISTS do_migration;
+
+-- pg_restore can drop grants (it did in the real migration: share lost SELECT
+-- on public.cloud_users, granted to PUBLIC on RDS, and /health returned 500).
+-- Before starting the services, compare has_table_privilege for share and
+-- cloud on both sides and copy any missing GRANTs, including those TO PUBLIC.

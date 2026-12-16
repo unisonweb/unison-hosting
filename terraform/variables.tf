@@ -59,7 +59,7 @@ variable "serve_from_droplet" {
   # true:  they point at the droplet. Flipping this is the cutover.
   description = "Point api.unison-lang.org / api.unison.cloud / *.byoc at the droplet."
   type        = bool
-  default     = false
+  default     = true # since the cutover, 2026-12-16
 }
 
 variable "debian_from_droplet" {
