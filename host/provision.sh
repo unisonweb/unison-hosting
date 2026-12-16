@@ -34,7 +34,7 @@ log() { echo "== $*"; }
 # --- packages -----------------------------------------------------------------
 log "packages"
 apt-get -qq update
-apt-get -qq install -y ca-certificates curl gnupg jq unzip docker.io s3cmd \
+apt-get -qq install -y ca-certificates curl gnupg jq unzip docker.io s3cmd rsync \
   unattended-upgrades apt-listchanges >/dev/null
 
 # Security updates install themselves. No automatic reboots: a kernel update
