@@ -8,10 +8,19 @@ the server and nothing else from the DigitalOcean side (no API tokens).
 
 1. **Your ssh key on the server.** Send your public key to a current maintainer,
    who adds it to [`host/authorized_keys`](../host/authorized_keys) and runs
-   `scripts/provision`. Check: `ssh -p 4122 unison@api.unison-lang.org true`.
-2. **Tools**: `nomad` (any recent version; the server runs 2.0), `ssh`, and
+   `scripts/provision`.
+2. **An ssh alias**, so it's just `ssh unison`. Add to `~/.ssh/config`:
+
+       Host unison
+         HostName 134.199.138.57      # the server's reserved IP
+         Port 4122
+         User unison
+
+   Check: `ssh unison true`. For the Nomad web UI, `ssh -L 4646:127.0.0.1:4646 unison`
+   then http://localhost:4646.
+3. **Tools**: `nomad` (any recent version; the server runs 2.0), `ssh`, and
    this repo checked out. `jq` helps.
-3. **Where the server is**: put this in your shell profile so the scripts don't
+4. **Where the server is**: put this in your shell profile so the scripts don't
    need Terraform:
 
        export UNISON_HOST=134.199.138.57     # the reserved IP; DNS points here too
@@ -29,7 +38,7 @@ the server and nothing else from the DigitalOcean side (no API tokens).
    that is running now, because it keeps running until the new one is healthy.
    From the server (the database only accepts connections from it):
 
-       ssh -p 4122 unison@$UNISON_HOST
+       ssh unison
        psql "host=private-users-do-user-51494606-0.a.db.ondigitalocean.com port=25060 user=doadmin dbname=users sslmode=require"
        SET ROLE share;          -- objects in schema share are owned by role share
        BEGIN;
@@ -37,7 +46,7 @@ the server and nothing else from the DigitalOcean side (no API tokens).
        COMMIT;                  -- or ROLLBACK if anything looks wrong
 
    (Copy the file over first with
-   `scp -P 4122 sql/<file>.sql unison@$UNISON_HOST:`.) The password is in
+   `scp sql/<file>.sql unison:`.) The password is in
    `~/.pgpass` there.
 
 3. **Deploy**:
@@ -52,7 +61,7 @@ the server and nothing else from the DigitalOcean side (no API tokens).
 4. **Check it**:
 
        curl -fsS https://api.unison-lang.org/health
-       ssh -p 4122 unison@$UNISON_HOST 'nomad job status share-next'
+       ssh unison 'nomad job status share-next'
 
    and click around https://share.unison-lang.org.
 
@@ -65,12 +74,12 @@ the server and nothing else from the DigitalOcean side (no API tokens).
 - **Roll back**: `scripts/deploy share <previous tag>` (the default in
   `jobs/share.hcl` is the last recorded release). A migration that already ran
   stays; that's why they must be compatible with the old version.
-- **Logs**: `ssh -p 4122 unison@$UNISON_HOST 'nomad alloc logs -f -job share-next share-next'`
+- **Logs**: `ssh unison 'nomad alloc logs -f -job share-next share-next'`
   (add `-stderr` for errors).
-- **Restart without a new version**: `ssh -p 4122 unison@$UNISON_HOST 'nomad job restart share-next'`.
+- **Restart without a new version**: `ssh unison 'nomad job restart share-next'`.
 - **Clear Share's response cache** (when a logic change makes cached answers
   wrong; see share-api's README):
-  `ssh -p 4122 unison@$UNISON_HOST 'sudo docker exec $(sudo docker ps -qf name=redis) redis-cli FLUSHALL'`.
+  `ssh unison 'sudo docker exec $(sudo docker ps -qf name=redis) redis-cli FLUSHALL'`.
   This also logs everyone out.
 - **The Nomad UI**: `scripts/tunnel`, then http://localhost:4646.
 
