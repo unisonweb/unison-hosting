@@ -14,7 +14,9 @@ Consul catalog; `service` only returns instances passing their health checks.
 
 Certificates: Let's Encrypt by DNS-01 through DigitalOcean DNS, which is what
 makes the *.byoc.unison.cloud wildcard possible. Token: DO_AUTH_TOKEN in
-/etc/caddy/env.
+/etc/caddy/env. Caddy checks its challenge record has appeared by asking
+DigitalOcean's nameservers directly, not the droplet's caching resolver, and
+waits up to 10 minutes: new DO records can take a few to reach all three.
 */}}
 {{- define "UPSTREAMS" -}}
 "upstreams": [
@@ -70,7 +72,9 @@ makes the *.byoc.unison.cloud wildcard possible. Token: DO_AUTH_TOKEN in
                 "module": "acme",
                 "challenges": {
                   "dns": {
-                    "provider": { "name": "digitalocean", "auth_token": "{env.DO_AUTH_TOKEN}" }
+                    "provider": { "name": "digitalocean", "auth_token": "{env.DO_AUTH_TOKEN}" },
+                    "resolvers": ["ns1.digitalocean.com:53", "ns2.digitalocean.com:53", "ns3.digitalocean.com:53"],
+                    "propagation_timeout": "10m"
                   }
                 }
               }

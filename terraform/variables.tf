@@ -66,5 +66,5 @@ variable "debian_from_droplet" {
   # false: debian.unison-lang.org points at AWS CloudFront. true: at the server.
   description = "Serve the apt repo from the droplet (migration only)."
   type        = bool
-  default     = false
+  default     = true # since 2026-12-16
 }
