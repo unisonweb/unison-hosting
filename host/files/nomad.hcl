@@ -8,6 +8,7 @@ addresses {
   http = "127.0.0.1"
 }
 advertise {
+  http = "127.0.0.1:4646" # required when http is bound to loopback
   rpc  = "PRIVATE_IP"
   serf = "PRIVATE_IP"
 }

@@ -23,7 +23,9 @@
 # the AWS survival box ($AWS_BOX), which has docker, the postgres:17 image and
 # the RDS master password in ~/pgdump/.pgpass. The DigitalOcean side runs on
 # the droplet, whose ~/.pgpass holds doadmin. relay-up/relay-down need AWS
-# credentials in the environment (e.g. `direnv exec ~/devel/infra/us-west-2`).
+# credentials in the environment (e.g. `direnv exec ~/devel/infra/us-west-2`),
+# and not the Spaces key exported as AWS_ACCESS_KEY_ID for Terraform's state
+# backend, which would take precedence: `env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY ...`.
 source "$(dirname "$0")/lib.sh"
 
 AWS_BOX="${AWS_BOX:-34.216.161.197}"

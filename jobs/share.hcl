@@ -253,6 +253,11 @@ END
         ports = ["webhook_proxy"]
         memory_hard_limit = 1024
         volumes = [ "local/squid:/etc/squid/overrides" ]
+        # Squid sizes its fd table from this limit; Debian's Docker default is
+        # ~1e9, so without it squid dies at startup failing to allocate 400+ GB.
+        ulimit {
+          nofile = "65536:65536"
+        }
       }
 
       resources {

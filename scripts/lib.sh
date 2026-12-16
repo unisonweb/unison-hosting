@@ -14,7 +14,8 @@ with_tunnel() {
   local h; h=$(host)
   ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -p "$SSH_PORT" -f -N \
     -L 14646:127.0.0.1:4646 -L 18500:127.0.0.1:8500 "unison@$h"
-  local pid; pid=$(pgrep -n -f "[s]sh .*-L 14646:127.0.0.1:4646 .*unison@$h" || true)
-  trap '[[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true' RETURN EXIT
-  NOMAD_ADDR=http://127.0.0.1:14646 CONSUL_HTTP_ADDR=127.0.0.1:18500 NOMAD_TOKEN= "$@"
+  local pid rc=0; pid=$(pgrep -n -f "[s]sh .*-L 14646:127.0.0.1:4646 .*unison@$h" || true)
+  NOMAD_ADDR=http://127.0.0.1:14646 CONSUL_HTTP_ADDR=127.0.0.1:18500 NOMAD_TOKEN= "$@" || rc=$?
+  [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
+  return "$rc"
 }

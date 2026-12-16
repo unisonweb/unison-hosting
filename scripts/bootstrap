@@ -8,7 +8,7 @@
 source "$(dirname "$0")/lib.sh"
 
 SITES="${SITES:-api.unison-lang.org=share-next-http api.unison.cloud=cloud-api-http *.byoc.unison.cloud=cloud-api-http}"
-STATIC_SITES="${STATIC_SITES:-debian.unison-lang.org=/srv/debian}"
+STATIC_SITES="${STATIC_SITES-debian.unison-lang.org=/srv/debian}"
 
 with_tunnel bash -c '
   set -euo pipefail
