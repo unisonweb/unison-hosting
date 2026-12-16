@@ -2,3 +2,8 @@
 # Changing this file needs `scripts/provision` to take effect on a running server.
 ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC1GlJMiJqk8u4lsGdIUDqgeS2xu3aZqn5gX31dQYOVJg5jADKv1LY7c+0NCApZeX2RR5kVKQQnTwm1xh2DiQA/TXCLdM461O2oTS8eoEQLnHw21uV84lOkgIYHJRFtgx2YDPbTfI6TMShXbVTIFyp/KYszbXC9IEI2IdrJfAMDAy5fQLzUQDM/ekrzdr9Y+Cczjxku61d4gtOyBQAbObK9zMVl3oL8cXOGiuugVxqVwBQtQfPoCCm5Ldvt5Fr0Ama+ERGxn1ZbEBz0VTlLVF0n64j7hqI8foG/2eg5vtMIM8LhzEbTSVyg2m5s2RqjnwkGaMVAj/BW9DNeeFANzZa5 stew@basil
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINkG9dGxGWr9UYG19axtTNvp+o45037U+8yngL5uNvFX stew@julie
+# Paul Chiusano (github.com/pchiusano.keys, 2026-12-16)
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICQhmZt8li5IexcCmBEqcHUmY6erzTEfxJHfrfIiccqz pchiusano@github
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAnT/So+NJjqnMvu/Ztqq5OXDLMs3/YbR08/av5eRiuS pchiusano@github
+# Chris Penner (github.com/ChrisPenner.keys, 2026-12-16)
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG1vpefuOymCoOo4cqxTqn8aexRvY1DsROYe4DGOYXY3 chrispenner@github

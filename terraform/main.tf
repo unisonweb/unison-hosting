@@ -23,17 +23,18 @@ resource "digitalocean_droplet" "unison" {
   ipv6       = true
   monitoring = true # DO metrics agent: free, and lets DO alert on disk/memory
 
-  # Only creates the login user and moves sshd; everything else is
-  # host/provision.sh, run afterwards with scripts/provision so it can be
-  # re-run when config changes. Changing this replaces the droplet, which is
-  # fine (it is stateless) but should be deliberate.
+  # Only creates the login user and moves sshd, at first boot; everything else
+  # (including later changes to host/authorized_keys) is host/provision.sh, run
+  # with scripts/provision. Changes here are ignored on an existing droplet:
+  # DigitalOcean would replace the droplet for them, and rebuilding it is a
+  # deliberate step (docs/operations.md), not a side effect of adding a key.
   user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     ssh_port        = var.ssh_port
     authorized_keys = [for k in split("\n", file("${path.module}/../host/authorized_keys")) : k if trimspace(k) != "" && !startswith(trimspace(k), "#")]
   })
 
   lifecycle {
-    ignore_changes = [image] # don't rebuild when DO refreshes the base image
+    ignore_changes = [image, user_data] # neither should rebuild the server
   }
 }
 
