@@ -20,10 +20,6 @@ the server and nothing else from the DigitalOcean side (no API tokens).
    then http://localhost:4646.
 3. **Tools**: `nomad` (any recent version; the server runs 2.0), `ssh`, and
    this repo checked out. `jq` helps.
-4. **Where the server is**: put this in your shell profile so the scripts don't
-   need Terraform:
-
-       export UNISON_HOST=134.199.138.57     # the reserved IP; DNS points here too
 
 ## Releasing
 

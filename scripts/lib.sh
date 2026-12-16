@@ -2,11 +2,11 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SSH_PORT=4122
-# The server: $UNISON_HOST if set (e.g. a staging droplet), else Terraform's output.
-host() {
-  if [[ -n "${UNISON_HOST:-}" ]]; then echo "$UNISON_HOST"; return; fi
-  tofu -chdir="$ROOT/terraform" output -raw ip
-}
+# The server: $UNISON_HOST if set (e.g. a test droplet), else the production
+# reserved IP. It survives rebuilding the droplet; if it ever changes, update
+# it here (it is `tofu -chdir=terraform output -raw ip`).
+PROD_HOST=134.199.138.57
+host() { echo "${UNISON_HOST:-$PROD_HOST}"; }
 ssh_() { ssh -o BatchMode=yes -p "$SSH_PORT" "unison@$(host)" "$@"; }
 # Run a command with NOMAD_ADDR / CONSUL_HTTP_ADDR pointing at the server
 # through a short-lived ssh tunnel.
