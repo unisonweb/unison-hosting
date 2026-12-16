@@ -103,7 +103,9 @@ locks down schema `public`, doadmin may not create the `moddatetime` extension
 `digest()` without a schema. After pg_restore it applies
 [`migration-after-restore.sql`](migration-after-restore.sql) (settings pg_dump
 does not carry). pg_restore exits 1; the trial restore had 47 error lines, all
-expected:
+expected (the real one, after `source-prepare`, adds 171 × `role "do_migration"
+does not exist` for that role's grants and one more `SET ROLE "postgres"` for
+the publication's owner; both harmless):
 
 - 41 × `must be able to SET ROLE "postgres"`: six `public` tables and the
   extensions are owned by `postgres`; they restore owned by doadmin instead.
@@ -118,7 +120,9 @@ expected:
   it (share-api calls the function directly, which works).
 
 Anything else needs a look. The trial (2026-12-12) took 7 min to dump, 2 to
-copy, 71 to restore, and matched RDS table for table.
+copy, 71 to restore, and matched RDS table for table. The real run (slot at
+2026-12-16 00:43 UTC; restore 04:17-05:33; subscribed 05:37) caught up the
+backlog within a minute of subscribing.
 
 ## Schedule
 

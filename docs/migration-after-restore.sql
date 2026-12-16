@@ -8,3 +8,6 @@ ALTER ROLE share SET statement_timeout = '120min';
 ALTER ROLE share SET idle_in_transaction_session_timeout = '10min';
 ALTER ROLE readonly SET search_path = "$user", public, share, cloud;
 ALTER ROLE scripts_readonly SET search_path = "$user", public, share, cloud;
+-- pg_dump copies RDS's do_migration publication (scripts/migrate-db
+-- source-prepare); on this side it would only confuse.
+DROP PUBLICATION IF EXISTS do_migration;
