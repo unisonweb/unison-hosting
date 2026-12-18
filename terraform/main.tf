@@ -176,7 +176,8 @@ resource "digitalocean_container_registry" "unison" {
 }
 
 # ---------------------------------------------------------------------------
-# Spaces: Nomad snapshots (the only backup of the application secrets).
+# Spaces: nightly Nomad snapshots (the only backup of the application
+# secrets) and monthly database dumps. Both are secret; keep the bucket private.
 # ---------------------------------------------------------------------------
 
 resource "digitalocean_spaces_bucket" "backups" {
@@ -197,6 +198,19 @@ resource "digitalocean_spaces_bucket" "backups" {
     }
     noncurrent_version_expiration {
       days = 30
+    }
+  }
+
+  # Monthly pg_dump (host/files/pg-dump): about six months of them.
+  lifecycle_rule {
+    id      = "expire-old-dumps"
+    enabled = true
+    prefix  = "postgres/"
+    expiration {
+      days = 190
+    }
+    noncurrent_version_expiration {
+      days = 7
     }
   }
 }

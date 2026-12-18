@@ -3,3 +3,4 @@
 *.tfplan
 .env
 secrets/
+terraform/alerts.auto.tfvars

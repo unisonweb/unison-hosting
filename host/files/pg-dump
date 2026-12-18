@@ -1,0 +1,20 @@
+#!/bin/sh
+# Monthly pg_dump of the whole database -> Spaces. DigitalOcean's own backups
+# only reach back about 7 days; this covers damage noticed later than that.
+# The dump holds every user's data: the bucket is private, keep it that way.
+# Restore: see docs/operations.md, "Restoring the database from a dump".
+set -eu
+d=/var/backups/postgres
+f="$d/users-$(date -u +%Y%m%dT%H%M%SZ).dump"
+install -d -m 0700 "$d"
+# Connection (including doadmin's password) is the "users" entry of the libpq
+# service file written by provision.sh, so nothing secret is in argv. The
+# database is named here: the admin URI the service file comes from points at
+# DigitalOcean's empty `defaultdb`.
+PGSERVICEFILE=/etc/unison/pg_service.conf pg_dump --format=custom --compress=6 \
+  --file="$f.partial" "service=users dbname=users"
+mv "$f.partial" "$f"
+s3cmd -c /etc/unison/s3cfg --quiet put "$f" "s3://$SPACES_BUCKET/postgres/$(basename "$f")"
+# The disk is too small to keep many; Spaces keeps them (lifecycle rule).
+rm -f "$f"
+echo "uploaded $(basename "$f")"

@@ -1,6 +1,6 @@
--- Run as doadmin against the empty `users` database before pg_restore.
--- Migration only; delete with docs/migrating-from-aws.md. Each item below is a
--- failure seen in the trial restore of the RDS dump (Dec 2026).
+-- Run as doadmin against an empty database before pg_restore of a dump
+-- (docs/operations.md, "Restoring the database from a dump"). Each item below
+-- is a failure seen restoring the RDS dump into DigitalOcean (Dec 2026).
 
 -- doadmin is not a superuser: membership lets it create objects owned by these roles.
 GRANT share, cloud TO doadmin;

@@ -11,6 +11,8 @@
 #   docker-config.json   registry pull credentials (doctl registry docker-config --read-write=false)
 #   backup.env           SPACES_HOST (e.g. sfo3.digitaloceanspaces.com), SPACES_BUCKET,
 #                        SPACES_KEY, SPACES_SECRET -- a Spaces key for the backups bucket
+#   pg_service.conf      libpq service file with a [users] entry: the database
+#                        admin (doadmin) connection, for the monthly pg-dump
 # Missing files are left as they were, so config-only re-runs need none.
 
 set -euo pipefail
@@ -34,7 +36,7 @@ log() { echo "== $*"; }
 # --- packages -----------------------------------------------------------------
 log "packages"
 apt-get -qq update
-apt-get -qq install -y ca-certificates curl gnupg jq unzip docker.io s3cmd rsync \
+apt-get -qq install -y ca-certificates curl gnupg jq unzip docker.io s3cmd rsync postgresql-client \
   unattended-upgrades apt-listchanges >/dev/null
 
 # Security updates install themselves. No automatic reboots: a kernel update
@@ -111,10 +113,11 @@ install -m 0644 files/docker-daemon.json      /etc/docker/daemon.json
 install -d /etc/systemd/journald.conf.d
 install -m 0644 files/journald.conf           /etc/systemd/journald.conf.d/unison.conf
 install -m 0755 files/nomad-snapshot          /usr/local/sbin/nomad-snapshot
-for u in nomad consul consul-template caddy nomad-snapshot; do
+install -m 0755 files/pg-dump                 /usr/local/sbin/pg-dump
+for u in nomad consul consul-template caddy nomad-snapshot pg-dump; do
   install -m 0644 "files/$u.service" "/etc/systemd/system/$u.service"
 done
-install -m 0644 files/nomad-snapshot.timer /etc/systemd/system/nomad-snapshot.timer
+install -m 0644 files/nomad-snapshot.timer files/pg-dump.timer /etc/systemd/system/
 
 # Login keys: the repo's authorized_keys is the whole list.
 install -d -o unison -g unison -m 0700 /home/unison/.ssh
@@ -137,6 +140,8 @@ if [[ -d "$SECRETS_DIR" ]]; then
     printf 'SPACES_BUCKET=%s\n' "$SPACES_BUCKET" > /etc/unison/backup.env
     printf '[default]\naccess_key = %s\nsecret_key = %s\nhost_base = %s\nhost_bucket = %%(bucket)s.%s\nuse_https = True\n' \
       "$SPACES_KEY" "$SPACES_SECRET" "$SPACES_HOST" "$SPACES_HOST" > /etc/unison/s3cfg )
+  [[ -s "$SECRETS_DIR/pg_service.conf" ]] &&
+    install -m 0600 "$SECRETS_DIR/pg_service.conf" /etc/unison/pg_service.conf
   rm -rf "$SECRETS_DIR"
 fi
 [[ -f /etc/caddy/env ]] || { echo "missing /etc/caddy/env (DNS token): pass do-dns-token" >&2; exit 1; }
@@ -152,5 +157,6 @@ systemctl enable consul-template
 systemctl restart consul-template
 systemctl reload caddy || systemctl restart caddy
 [[ -f /etc/unison/backup.env ]] && systemctl enable --now nomad-snapshot.timer
+[[ -f /etc/unison/backup.env && -f /etc/unison/pg_service.conf ]] && systemctl enable --now pg-dump.timer
 
 log "done: $(nomad -v | head -1), $(consul -v | head -1), $(caddy version | cut -d' ' -f1)"

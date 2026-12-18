@@ -6,6 +6,8 @@
 #   DO_DNS_TOKEN               DigitalOcean API token with DNS scope only
 #   REGISTRY_DOCKER_CONFIG     path to `doctl registry docker-config --read-write=false` output
 #   SPACES_KEY, SPACES_SECRET  Spaces key for the backups bucket
+#   DB_ADMIN_URI               database admin URI, for the monthly dump:
+#                              DB_ADMIN_URI=$(tofu -chdir=terraform output -raw db_admin_uri)
 source "$(dirname "$0")/lib.sh"
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
@@ -16,6 +18,18 @@ cp -r "$ROOT/host/." "$tmp/host/"
 if [[ -n "${SPACES_KEY:-}" ]]; then
   printf 'SPACES_HOST=sfo3.digitaloceanspaces.com\nSPACES_BUCKET=unison-hosting-backups\nSPACES_KEY=%s\nSPACES_SECRET=%s\n' \
     "$SPACES_KEY" "$SPACES_SECRET" > "$tmp/host/secrets/backup.env"
+fi
+if [[ -n "${DB_ADMIN_URI:-}" ]]; then
+  # As a libpq service file, so the password never appears in a command line.
+  { echo "[users]"
+  DB_ADMIN_URI="$DB_ADMIN_URI" python3 -c '
+import os, urllib.parse as u
+p = u.urlparse(os.environ["DB_ADMIN_URI"]); q = dict(u.parse_qsl(p.query))
+for k, v in [("host", p.hostname), ("port", p.port), ("dbname", p.path.lstrip("/")),
+             ("user", u.unquote(p.username)), ("password", u.unquote(p.password)),
+             ("sslmode", q.get("sslmode", "require"))]:
+    print(f"{k}={v}")
+'; } > "$tmp/host/secrets/pg_service.conf"
 fi
 chmod -R go-rwx "$tmp"
 tar -C "$tmp" -czf - host | ssh_ 'rm -rf ~/host && tar -xzf - -C ~ && sudo SECRETS_DIR=$HOME/host/secrets bash ~/host/provision.sh; rc=$?; rm -rf ~/host; exit $rc'

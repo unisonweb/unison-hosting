@@ -11,27 +11,11 @@
 # Not served from the server here: the websites and Share UI (Netlify).
 # debian.unison-lang.org (the apt repo) is static files on the server.
 #
+# unison-services.cloud (the old public cloud's domain) is not here: its zone
+# was in Route53 and went with the AWS account.
+#
 # omnified.unison.cloud is delegated to a separate Route53 zone whose purpose
 # is unknown; kept so nothing breaks, remove once identified.
-
-# Where api.unison-lang.org, api.unison.cloud and *.byoc.unison.cloud point.
-# During the move from AWS the zones moved to DigitalOcean first with the
-# services still on AWS; flipping serve_from_droplet is the service cutover.
-# (Migration only: delete aws_ip and both variables afterwards.)
-locals {
-  aws_ip = "34.216.161.197" # the AWS survival box, serving since 2026-12-14
-  api_ip = var.serve_from_droplet ? digitalocean_reserved_ip.unison.ip_address : local.aws_ip
-}
-
-# Test names for the droplet before cutover (migration only; delete after).
-resource "digitalocean_record" "do_test" {
-  for_each = toset(["api.do-test", "cloud.do-test"])
-  domain   = digitalocean_domain.unison_lang_org.id
-  type     = "A"
-  name     = each.key
-  value    = digitalocean_reserved_ip.unison.ip_address
-  ttl      = 60
-}
 
 resource "digitalocean_domain" "unison_lang_org" {
   name = "unison-lang.org"
@@ -65,36 +49,15 @@ resource "digitalocean_record" "unison_lang_org_a_api" { # the server
   domain = digitalocean_domain.unison_lang_org.id
   type   = "A"
   name   = "api"
-  value  = local.api_ip
+  value  = digitalocean_reserved_ip.unison.ip_address
   ttl    = 60
 }
 
 resource "digitalocean_record" "unison_lang_org_a_debian" { # apt repo, static files on the server
-  count  = var.debian_from_droplet ? 1 : 0
   domain = digitalocean_domain.unison_lang_org.id
   type   = "A"
   name   = "debian"
   value  = digitalocean_reserved_ip.unison.ip_address
-  ttl    = 300
-}
-
-# The apt repo's old home, AWS CloudFront (migration only: delete these two
-# and debian_from_droplet once it has moved).
-resource "digitalocean_record" "unison_lang_org_cname_debian" {
-  count  = var.debian_from_droplet ? 0 : 1
-  domain = digitalocean_domain.unison_lang_org.id
-  type   = "CNAME"
-  name   = "debian"
-  value  = "d1em1mzmb29g2q.cloudfront.net."
-  ttl    = 300
-}
-
-resource "digitalocean_record" "unison_lang_org_cname_f124937019e0a9fcb4c66363f7319b2c_debian" {
-  count  = var.debian_from_droplet ? 0 : 1
-  domain = digitalocean_domain.unison_lang_org.id
-  type   = "CNAME"
-  name   = "_f124937019e0a9fcb4c66363f7319b2c.debian"
-  value  = "_cfc367cbeb2edae47ea98e35819102ae.wzccmgtwzk.acm-validations.aws."
   ttl    = 300
 }
 
@@ -279,7 +242,7 @@ resource "digitalocean_record" "unison_cloud_a_api" { # the server
   domain = digitalocean_domain.unison_cloud.id
   type   = "A"
   name   = "api"
-  value  = local.api_ip
+  value  = digitalocean_reserved_ip.unison.ip_address
   ttl    = 60
 }
 
@@ -387,3 +350,9 @@ resource "digitalocean_record" "unison_cloud_cname_www" {
   ttl    = 300
 }
 
+
+# Records that lost their `count` when the migration switches went away.
+moved {
+  from = digitalocean_record.unison_lang_org_a_debian[0]
+  to   = digitalocean_record.unison_lang_org_a_debian
+}

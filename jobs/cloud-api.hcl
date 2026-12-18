@@ -137,6 +137,9 @@ job "cloud-api" {
         AWS_REGION="us-west-2"
         AWS_ACCESS_KEY_ID="unused"
         AWS_SECRET_ACCESS_KEY="unused"
+        # Stripe likewise: required at startup, used only by the old paid tier.
+        CLOUD_STRIPE_API_SECRET_KEY="unused"
+        CLOUD_STRIPE_WEBHOOK_SECRET_KEY="unused"
         GHCRTS="-N -qb -qn1 -s -M2500M -Iw30 -A32M" # under memory_hard_limit, so GHC collects before docker kills it
       }
 
@@ -168,9 +171,6 @@ CLOUD_SHARE_OAUTH_CLIENT_SECRET={{ .oauth_client_secret }}
 
 CLOUD_ZENDESK_API_USER={{ .zendesk_api_user }}
 CLOUD_ZENDESK_API_TOKEN={{ .zendesk_api_token }}
-
-CLOUD_STRIPE_API_SECRET_KEY={{ .stripe_api_secret_key }}
-CLOUD_STRIPE_WEBHOOK_SECRET_KEY={{ .stripe_webhook_secret_key }}
 {{ end }}
 
 END

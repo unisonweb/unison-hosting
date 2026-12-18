@@ -1,0 +1,11 @@
+[Unit]
+Description=Monthly database dump
+
+[Timer]
+# First Sunday of the month, 08:00 UTC (midnight Pacific), quiet time.
+OnCalendar=Sun *-*-01..07 08:00:00
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

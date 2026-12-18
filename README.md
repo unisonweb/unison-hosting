@@ -52,7 +52,7 @@ after a rebuild (`docs/operations.md`).
 | `terraform/` | All DigitalOcean resources: droplet, firewall, IP, database, DNS, Spaces, registry. |
 | `host/` | `provision.sh` turns a stock Debian droplet into the server. Re-runnable; config files beside it. |
 | `jobs/` | Nomad job specs for share, cloud-api and redis. |
-| `scripts/` | Helpers run from your laptop: provisioning, deploying, secrets, tunnels. (`migrate-db` is for the one-time move from AWS.) |
+| `scripts/` | Helpers run from your laptop: provisioning, deploying, secrets, tunnels. |
 | `docs/operations.md` | How to do things: deploy a new version, rotate a secret, restore, rebuild the server. |
 | `docs/releasing-share.md` | For share-api developers: getting access and releasing a new version of Share. |
 

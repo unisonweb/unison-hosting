@@ -1,0 +1,12 @@
+[Unit]
+Description=Dump the database to Spaces
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/unison/backup.env
+ExecStart=/usr/local/sbin/pg-dump
+# Clean up a half-written dump if it fails.
+ExecStopPost=/bin/sh -c 'rm -f /var/backups/postgres/*.partial'
+Nice=10
+IOSchedulingClass=idle
