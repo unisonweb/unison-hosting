@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Lists the share-api images that are newer than the one running, oldest
+# first, with the commits each one adds. Pick one and pass it to
+#   scripts/deploy share <tag>
+# Images are built by share-api's CI for every push to main, and are tagged
+# main_<UTC date and time>_gitref-<commit>, so newer tags sort later.
+# Needs curl and jq; talks to ghcr.io and api.github.com anonymously (set
+# GITHUB_TOKEN if GitHub's limit of 60 requests an hour gets in the way).
+source "$(dirname "$0")/lib.sh"
+repo=unisonweb/share-api
+
+running=$(with_tunnel nomad job inspect share-next |
+  jq -r '[.. | .image? // empty | strings | select(contains("/share-api:"))][0] | split(":")[1]')
+echo "running: $running"
+
+# All tags, following the registry's pagination.
+token=$(curl -fsS "https://ghcr.io/token?scope=repository:$repo:pull" | jq -r .token)
+tags=() path="/v2/$repo/tags/list?n=1000"
+while [[ -n "$path" ]]; do
+  hdrs=$(mktemp)
+  mapfile -t -O "${#tags[@]}" tags < <(curl -fsS -D "$hdrs" -H "Authorization: Bearer $token" \
+    "https://ghcr.io$path" | jq -r '.tags[]')
+  path=$(grep -i '^link:' "$hdrs" | sed -n 's/.*<\([^>]*\)>.*/\1/p' || true); rm -f "$hdrs"
+done
+mapfile -t main < <(printf '%s\n' "${tags[@]}" | grep '^main_' | sort)
+
+if [[ "$running" == main_* ]]; then
+  base=${running##*gitref-}
+  mapfile -t newer < <(printf '%s\n' "${main[@]}" | awk -v r="$running" '$0 > r')
+else
+  # Not a main build (e.g. a locally built test image): no reference point,
+  # so show the latest few.
+  echo "(not a main build; showing the latest five main images)"
+  base=
+  mapfile -t newer < <(printf '%s\n' "${main[@]}" | tail -5)
+fi
+
+if [[ ${#newer[@]} -eq 0 ]]; then echo "Nothing newer."; exit 0; fi
+
+gh_api() {
+  curl -fsS ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
+    -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$repo/$1"
+}
+
+for tag in "${newer[@]}"; do
+  sha=${tag##*gitref-}
+  echo
+  echo "$tag"
+  if [[ -z "$base" ]]; then base=$sha; continue; fi
+  if ! cmp=$(gh_api "compare/$base...$sha"); then
+    echo "  (couldn't ask GitHub what changed)"; base=$sha; continue
+  fi
+  jq -r '.commits[] | select(.parents | length == 1)
+         | "  " + .sha[0:7] + " " + (.commit.message | split("\n")[0])' <<<"$cmp"
+  if jq -e '[.files[]?.filename | select(startswith("sql/"))] | length > 0' <<<"$cmp" >/dev/null; then
+    echo "  ! changes sql/: run its migrations before deploying (docs/releasing-share.md)"
+  fi
+  base=$sha
+done
+echo
+echo "Deploy with: scripts/deploy share ${newer[-1]}"

@@ -26,6 +26,7 @@ For Share, the full walkthrough (migrations, checks, rollback) is
 [releasing-share.md](releasing-share.md).
 
 
+    scripts/new-tags                  # share-api images newer than what runs
     scripts/deploy share <tag>        # a tag from ghcr.io/unisonweb/share-api
     scripts/deploy cloud-api <tag>    # a tag in registry.digitalocean.com/unison/cloud
 

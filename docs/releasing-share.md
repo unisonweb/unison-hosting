@@ -25,9 +25,10 @@ the server and nothing else from the DigitalOcean side (no API tokens).
 
 1. **Merge to `main`** in share-api. CI builds and publishes an image only for
    pushes to `main` (not for PRs), tagged like
-   `main_2026-12-16-18-05_gitref-1a2b3c4`. Find it in the "Extract metadata"
-   step of the `share-api-docker-build` job, or at
-   https://github.com/unisonweb/share-api/pkgs/container/share-api.
+   `main_2026-12-16-18-05_gitref-1a2b3c4`. `scripts/new-tags` lists the images
+   newer than the one running, with the commits each adds, and warns when a
+   release touches `sql/`. (They are also at
+   https://github.com/unisonweb/share-api/pkgs/container/share-api.)
 
 2. **Database migrations first**, if the release adds files to share-api's
    `sql/`. The schema is managed by hand. Migrations must work with the version
