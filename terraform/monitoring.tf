@@ -7,7 +7,9 @@
 #   - the server or database is running out of memory or disk
 
 variable "alert_emails" {
-  # Kept out of this public repo: set in terraform/alerts.auto.tfvars
+  # DigitalOcean only accepts addresses of members of the DO team who have
+  # verified them; anything else fails with "invalid email" / "email is not
+  # verified". Kept out of this public repo: set in terraform/alerts.auto.tfvars
   # (git-ignored), e.g.  alert_emails = ["a@example.com", "b@example.com"]
   # The current list is in the alert settings in the DO control panel
   # (Monitoring -> Uptime), if that file is lost.

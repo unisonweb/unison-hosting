@@ -189,18 +189,8 @@ resource "digitalocean_spaces_bucket" "backups" {
     enabled = true
   }
 
-  lifecycle_rule {
-    id      = "expire-old-snapshots"
-    enabled = true
-    prefix  = "nomad/"
-    expiration {
-      days = 90
-    }
-    noncurrent_version_expiration {
-      days = 30
-    }
-  }
-
+  # Spaces returns the rules sorted by id; keep them in that order here or
+  # every plan shows them swapping.
   # Monthly pg_dump (host/files/pg-dump): about six months of them.
   lifecycle_rule {
     id      = "expire-old-dumps"
@@ -211,6 +201,18 @@ resource "digitalocean_spaces_bucket" "backups" {
     }
     noncurrent_version_expiration {
       days = 7
+    }
+  }
+
+  lifecycle_rule {
+    id      = "expire-old-snapshots"
+    enabled = true
+    prefix  = "nomad/"
+    expiration {
+      days = 90
+    }
+    noncurrent_version_expiration {
+      days = 30
     }
   }
 }
